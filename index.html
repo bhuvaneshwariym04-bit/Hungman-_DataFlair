@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Technical Hangman - Learn While You Play</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        body { 
+            background: linear-gradient(rgba(0,0,0,0.6), rgba(0,0,0,0.6)), 
+                        url('https://images.unsplash.com/photo-1470071459604-3b5ec3a7fe05?auto=format&fit=crop&w=1920&q=80');
+            background-size: cover;
+            background-position: center;
+            background-attachment: fixed;
+            min-height: 100vh; 
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            padding: 15px 0;
+            display: flex;
+            align-items: center;
+        }
+        /* Adjusted outer box to be smaller */
+        .game-card { 
+            background: rgba(255, 255, 255, 0.98);
+            max-width: 520px; 
+            border-radius: 20px;
+            border: none;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+            margin: auto; 
+            overflow: hidden;
+        }
+        .word-display { 
+            letter-spacing: 6px; 
+            font-size: 2.2rem; 
+            font-weight: 900;
+            color: #2c3e50;
+            font-family: 'Courier New', Courier, monospace;
+            text-transform: uppercase;
+            word-wrap: break-word;
+        }
+        /* Smaller alphabet grid */
+        .alphabet-grid { 
+            display: grid; 
+            grid-template-columns: repeat(7, 1fr); /* 7 columns makes the box more compact */
+            gap: 8px; 
+            justify-items: center;
+            margin: 0 auto;
+            max-width: 380px;
+        }
+        /* Smaller buttons */
+        .btn-letter { 
+            font-weight: bold; 
+            color: white;
+            border: none;
+            width: 40px; 
+            height: 40px; 
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 8px;
+            transition: all 0.2s ease;
+            box-shadow: 0 3px 5px rgba(0,0,0,0.1);
+            font-size: 0.9rem;
+        }
+        .btn-letter:hover:not([disabled]) {
+            transform: scale(1.1);
+            filter: brightness(1.1);
+        }
+        .btn-letter:disabled {
+            opacity: 0.2;
+            transform: none;
+        }
+        /* Compact hint section */
+        .hint-section {
+            min-height: 50px;
+        }
+        .alert-info {
+            padding: 8px 12px;
+            font-size: 0.9rem;
+        }
+        @media (max-width: 500px) {
+            .word-display { font-size: 1.6rem; }
+            .btn-letter { width: 34px; height: 34px; font-size: 0.8rem; }
+            .alphabet-grid { gap: 6px; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <!-- Reduced padding from p-5 to p-4 -->
+    <div class="game-card card p-4 text-center">
+        <div class="d-flex justify-content-between align-items-center mb-2">
+            <h6 class="text-muted mb-0">Player: <span class="text-primary fw-bold">{{ username }}</span></h6>
+            <span class="badge rounded-pill {% if attempts > 2 %}bg-success{% else %}bg-danger{% endif %} p-2">
+                Lives: {{ attempts if attempts > 0 else 0 }} / 6
+            </span>
+        </div>
+        <hr class="my-2">
+        
+        <div class="hint-section mb-3">
+            {% if attempts <= 0 %}
+                <div class="alert alert-danger py-2 mb-0">
+                    <h6 class="mb-1">GAME OVER!</h6>
+                    Word: <strong>{{ session.get('word') }}</strong>
+                </div>
+            {% elif "_" not in word %}
+                <div class="alert alert-success py-2 mb-0">
+                    <h6 class="mb-1">EXCELLENT!</h6>
+                </div>
+            {% elif hint %}
+                <div class="alert alert-info py-2 mb-0 shadow-sm text-start">
+                    <small class="d-block text-uppercase fw-bold text-muted" style="font-size: 0.65rem;">Definition</small>
+                    {{ hint }}
+                </div>
+            {% else %}
+                {% if attempts > 2 and "_" in word %}
+                    <a href="{{ url_for('reveal_hint') }}" class="btn btn-outline-warning fw-bold btn-sm py-1">
+                        💡 Hint (-2 Lives)
+                    </a>
+                {% endif %}
+            {% endif %}
+        </div>
+        
+        <div class="word-display mb-3">{{ word }}</div>
+
+        <div class="alphabet-grid">
+            {% set colors = ['#FF5733', '#2ECC71', '#3498DB', '#9B59B6', '#E91E63', '#1ABC9C', '#F1C40F', '#E67E22', '#34495E'] %}
+            
+            {% for char in "ABCDEFGHIJKLMNOPQRSTUVWXYZ" %}
+            <form action="/guess" method="POST" style="display: inline;">
+                <input type="hidden" name="letter" value="{{ char }}">
+                <button type="submit" class="btn btn-letter" 
+                    style="background-color: {{ colors[loop.index0 % 9] }};"
+                    {% if char in session.get('guessed', []) or attempts <= 0 or "_" not in word %} disabled {% endif %}>
+                    {{ char }}
+                </button>
+            </form>
+            {% endfor %}
+        </div>
+
+        <div class="mt-4 d-flex justify-content-between">
+            <a href="{{ url_for('new_game') }}" class="btn btn-primary btn-sm px-3 fw-bold">Next Word</a>
+            <a href="/logout" class="btn btn-outline-danger btn-sm px-3">Logout</a>
+        </div>
+    </div>
+</div>
+
+</body>
+</html>
